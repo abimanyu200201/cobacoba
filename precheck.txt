@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabReady: AI Safety & Fitness Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;900&family=Playfair+Display:wght@700&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #061f17; 
+            color: #ecfdf5;
+            overflow-x: hidden;
+            font-size: 1.15rem;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .serif { font-family: 'Playfair Display', serif; }
+
+        .scanline {
+            width: 100%;
+            height: 4px;
+            background: rgba(52, 211, 153, 0.3);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .camera-box {
+            position: relative;
+            background: #000;
+            overflow: hidden;
+            border: 5px solid #065f46;
+        }
+
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .loader {
+            border: 6px solid #064e3b;
+            border-top: 6px solid #10b981;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        button:active { transform: scale(0.96); }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            #permit-document { 
+                display: block !important; 
+                position: static !important;
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+                border: 1px solid #ddd !important;
+                padding: 20px !important;
+            }
+            .surat-box { border: 1px solid #000 !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <div id="ui-scan" class="fixed inset-0 pointer-events-none opacity-20 hidden">
+        <div class="scanline"></div>
+    </div>
+
+    <!-- PHASE 0: LOGIN -->
+    <div id="phase-id" class="w-full max-w-xl mt-12 p-10 bg-[#064e3b] border border-emerald-800 rounded-[2.5rem] shadow-2xl transition-all duration-500">
+        <div class="text-center mb-10">
+            <div class="inline-block p-5 bg-emerald-500/10 rounded-full mb-6 text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            </div>
+            <h1 class="text-4xl font-black tracking-tighter mono text-emerald-400 uppercase">LABREADY AI</h1>
+            <p class="text-emerald-300/50 text-sm mt-2 uppercase tracking-widest font-bold">Protokol Keamanan Cerdas</p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-sm font-bold text-emerald-300 uppercase mb-3 mono">Nama Praktikan</label>
+                <input type="text" id="input-nama" class="w-full bg-[#022c22] border-2 border-emerald-800 p-6 rounded-2xl text-2xl text-white outline-none focus:border-emerald-400 transition-all" placeholder="Nama Lengkap">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-emerald-300 uppercase mb-3 mono">NIM Mahasiswa</label>
+                <input type="text" id="input-nim" class="w-full bg-[#022c22] border-2 border-emerald-800 p-6 rounded-2xl text-2xl text-white outline-none focus:border-emerald-400 transition-all" placeholder="Nomor Induk Mahasiswa">
+            </div>
+            <button onclick="playClick(); startProtokol();" class="w-full py-6 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-2xl rounded-2xl mt-8 shadow-xl uppercase tracking-widest transition-all">
+                Login Sistem
+            </button>
+        </div>
+    </div>
+
+    <!-- PHASE 1: FITNESS CHECK -->
+    <div id="phase-fitness" class="hidden w-full max-w-3xl mt-8 p-6">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-black mono uppercase text-emerald-400">01. Cek Kebugaran</h2>
+            <span class="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-black mono border border-emerald-500/30">AI FITNESS SCAN</span>
+        </div>
+
+        <div id="fitness-ui" class="bg-[#064e3b] border border-emerald-800 rounded-[2.5rem] p-10 mb-8 shadow-xl text-center">
+            <div class="mb-10 text-emerald-100">
+                <p class="text-2xl font-bold uppercase mb-4">Evaluasi Kondisi Fisik</p>
+                <p class="text-lg opacity-70">Mohon ambil foto wajah (tanpa masker/kacamata) untuk mendeteksi tanda kelelahan atau kantuk.</p>
+            </div>
+            <button onclick="playClick(); openCamera('fitness')" class="w-full py-16 border-4 border-dashed border-emerald-700 hover:border-emerald-400 rounded-3xl flex flex-col items-center justify-center gap-6 transition-all bg-[#022c22]/50 group">
+                <span class="text-8xl group-hover:scale-110 transition">🥱</span>
+                <span class="font-black mono text-emerald-400 text-xl">SCAN WAJAH SEKARANG</span>
+            </button>
+        </div>
+
+        <div id="ai-scanning-overlay" class="hidden bg-[#064e3b] border-2 border-emerald-400 rounded-[2.5rem] p-16 mb-8 text-center animate-pulse">
+            <div class="flex flex-col items-center gap-8">
+                <div class="loader"></div>
+                <h3 class="text-3xl font-black mono text-emerald-400" id="scan-status-text">AI SEDANG MENGANALISIS...</h3>
+            </div>
+        </div>
+
+        <div id="photo-preview-fitness" class="hidden mb-8 text-center">
+            <div id="fitness-feedback" class="mb-8 p-8 rounded-3xl border-2"></div>
+            <img id="img-fitness" class="mx-auto h-80 w-80 rounded-[2.5rem] border-4 shadow-2xl mb-8 object-cover">
+            <div class="flex gap-6">
+                <button onclick="playClick(); openCamera('fitness')" class="flex-1 py-5 bg-slate-800 text-white font-bold rounded-2xl text-xl">ULANGI SCAN</button>
+                <button id="btn-to-apd" onclick="playClick(); goToApdPhase()" class="hidden flex-[2] py-5 bg-emerald-600 text-white font-black rounded-2xl shadow-lg text-xl uppercase">Lanjut Cek APD</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 2: APD CHECK -->
+    <div id="phase-apd" class="hidden w-full max-w-3xl mt-8 p-6">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-black mono uppercase text-emerald-400">02. Verifikasi APD</h2>
+            <span class="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-black mono border border-emerald-500/30">AI VISION EQUIP</span>
+        </div>
+
+        <div id="apd-ui" class="bg-[#064e3b] border border-emerald-800 rounded-[2.5rem] p-10 mb-8 shadow-xl text-center">
+            <p class="text-xl text-emerald-100 mb-10 font-bold uppercase italic">Gunakan Jas Lab, Goggles, Masker, dan Sarung Tangan.</p>
+            <button onclick="playClick(); openCamera('selfie')" class="w-full py-16 border-4 border-dashed border-emerald-700 hover:border-emerald-400 rounded-3xl flex flex-col items-center justify-center gap-6 transition-all bg-[#022c22]/50">
+                <span class="text-8xl">🛡️</span>
+                <span class="font-black mono text-emerald-400 text-xl">AMBIL SELFIE APD</span>
+            </button>
+        </div>
+
+        <div id="photo-preview-apd" class="hidden mb-8 text-center">
+            <div id="apd-feedback" class="mb-8 p-8 rounded-3xl border-2"></div>
+            <img id="img-selfie" class="mx-auto h-80 w-80 rounded-[2.5rem] border-4 shadow-2xl mb-8 object-cover">
+            <div class="flex gap-6">
+                <button onclick="playClick(); openCamera('selfie')" class="flex-1 py-5 bg-slate-800 text-white font-bold rounded-2xl text-xl">ULANGI FOTO</button>
+                <button id="btn-next-phase" onclick="playClick(); goToScanPhase()" class="hidden flex-[2] py-5 bg-emerald-600 text-white font-black rounded-2xl shadow-lg text-xl uppercase">Lanjut Sterilisasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 3: AREA SCAN -->
+    <div id="phase-scan" class="hidden w-full max-w-3xl mt-8 p-6">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-black mono uppercase text-emerald-400">03. Sterilisasi Meja</h2>
+            <span id="hazard-status" class="px-4 py-2 bg-yellow-500/20 text-yellow-400 rounded-lg text-xs font-black mono border border-yellow-500/30">THREATS: 3</span>
+        </div>
+
+        <div id="hazard-game" class="bg-[#064e3b] border border-emerald-800 rounded-[2.5rem] p-10 mb-8 shadow-xl text-center">
+            <div class="relative bg-[#022c22] h-96 rounded-3xl border-2 border-emerald-800 flex items-center justify-center gap-12">
+                <div id="haz-1" onclick="playClick(); clearHazard('haz-1')" class="hazard-item cursor-pointer p-8 bg-[#064e3b] border-2 border-emerald-700 rounded-3xl flex flex-col items-center hover:bg-red-500/20">
+                    <span class="text-7xl">☕</span>
+                    <span class="text-sm mono mt-3 text-red-400 font-bold uppercase">Coffee</span>
+                </div>
+                <div id="haz-2" onclick="playClick(); clearHazard('haz-2')" class="hazard-item cursor-pointer p-8 bg-[#064e3b] border-2 border-emerald-700 rounded-3xl flex flex-col items-center hover:bg-red-500/20">
+                    <span class="text-7xl">🍔</span>
+                    <span class="text-sm mono mt-3 text-red-400 font-bold uppercase">Food</span>
+                </div>
+                <div id="haz-3" onclick="playClick(); clearHazard('haz-3')" class="hazard-item cursor-pointer p-8 bg-[#064e3b] border-2 border-emerald-700 rounded-2xl flex flex-col items-center hover:bg-red-500/20">
+                    <span class="text-7xl">📱</span>
+                    <span class="text-sm mono mt-3 text-red-400 font-bold uppercase">Phone</span>
+                </div>
+            </div>
+            
+            <button id="btn-open-camera-area" onclick="playClick(); openCamera('area')" class="hidden w-full py-6 bg-emerald-600 text-white font-black text-xl rounded-2xl mt-10 shadow-lg">
+                FOTO MEJA KERJA BERSIH
+            </button>
+        </div>
+
+        <div id="photo-preview-area" class="hidden mb-8 text-center">
+            <p class="text-xl text-emerald-400 mono mb-6 font-bold uppercase tracking-widest">✓ Area Sterilized</p>
+            <img id="img-area" class="mx-auto h-80 w-full rounded-3xl border-4 border-emerald-500 shadow-2xl object-cover">
+            <button onclick="playClick(); generatePermit()" class="w-full py-6 bg-emerald-600 text-white font-black text-2xl rounded-2xl mt-10 animate-bounce shadow-2xl">TERBITKAN IZIN MASUK</button>
+        </div>
+    </div>
+
+    <!-- CAMERA UI -->
+    <div id="camera-modal" class="fixed inset-0 bg-[#022c22]/98 z-[100] hidden flex flex-col items-center justify-center p-6">
+        <div class="w-full max-w-xl aspect-square camera-box rounded-[3rem] mb-12 shadow-2xl">
+            <video id="video-feed" autoplay playsinline></video>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-80 h-80 border-4 border-emerald-400/30 border-dashed rounded-full"></div>
+            </div>
+        </div>
+        <div class="flex gap-8 w-full max-w-xl">
+            <button onclick="playClick(); closeCamera()" class="flex-1 py-6 bg-emerald-900/50 text-white font-bold rounded-2xl text-xl border border-emerald-700">BATAL</button>
+            <button onclick="playShutter(); takeSnap()" class="flex-[2] py-6 bg-emerald-500 text-white font-black rounded-2xl text-2xl shadow-emerald-500/20 shadow-xl">CAPTURE</button>
+        </div>
+        <canvas id="capture-canvas" class="hidden"></canvas>
+    </div>
+
+    <!-- PERMIT OUTPUT -->
+    <div id="permit-document" class="fixed inset-0 bg-black/95 backdrop-blur-3xl hidden z-[200] flex items-center justify-center p-4 overflow-y-auto pt-24 pb-24 text-slate-900">
+        <div class="bg-white w-full max-w-3xl p-12 shadow-2xl relative rounded-sm border-t-[15px] border-emerald-700">
+            <div class="text-center border-b-4 border-double border-emerald-900 pb-8 mb-10">
+                <h2 class="text-4xl font-black uppercase tracking-tighter serif text-emerald-900">Sertifikat Kelayakan Lab</h2>
+                <p class="text-sm font-bold text-slate-500 uppercase tracking-widest mt-2 italic">Otorisasi Visual AI & Kepatuhan Prosedural</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-10 mb-10">
+                <div class="space-y-6">
+                    <div><span class="font-bold block text-slate-400 uppercase text-[10px] tracking-widest">Nama Praktikan</span><span id="out-nama" class="font-black text-2xl text-emerald-950"></span></div>
+                    <div><span class="font-bold block text-slate-400 uppercase text-[10px] tracking-widest">NIM</span><span id="out-nim" class="mono font-bold text-xl text-emerald-800"></span></div>
+                    <div><span class="font-bold block text-slate-400 uppercase text-[10px] tracking-widest">Hasil AI</span><span class="text-green-600 font-black uppercase text-lg">100% Fit & Compliant</span></div>
+                </div>
+                <div class="bg-emerald-50 p-8 rounded-3xl flex flex-col items-center justify-center border-2 border-emerald-100">
+                    <div class="text-6xl mb-3">🛡️</div>
+                    <p class="text-2xl font-black text-emerald-800 mono" id="permit-num"></p>
+                    <p class="text-xs uppercase font-bold opacity-50 tracking-widest">Secure Entry Token</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6 mb-12">
+                <div>
+                    <p class="text-[10px] font-black uppercase text-emerald-600 mb-2">Fitness Log:</p>
+                    <img id="final-fitness" class="w-full h-32 object-cover border-2 border-slate-100 rounded-xl">
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase text-emerald-600 mb-2">APD Log:</p>
+                    <img id="final-selfie" class="w-full h-32 object-cover border-2 border-slate-100 rounded-xl">
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase text-emerald-600 mb-2">Area Log:</p>
+                    <img id="final-area" class="w-full h-32 object-cover border-2 border-slate-100 rounded-xl">
+                </div>
+            </div>
+
+            <p class="text-sm leading-relaxed mb-12 italic text-slate-600 border-l-8 border-emerald-500 pl-6 bg-slate-50 py-4">
+                "Mahasiswa di atas dinyatakan layak mengikuti praktikum setelah melewati verifikasi AI untuk kondisi fisik dan kelengkapan peralatan perlindungan diri."
+            </p>
+
+            <div class="no-print mt-12 flex gap-8">
+                <button onclick="window.print()" class="flex-1 py-6 bg-emerald-700 text-white font-black rounded-2xl text-xl shadow-lg hover:bg-emerald-800 transition">CETAK SERTIFIKAT</button>
+                <button onclick="location.reload()" class="flex-1 py-6 bg-slate-100 text-slate-500 font-bold rounded-2xl text-xl">RESET ULANG</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; 
+        let userData = { name: '', nim: '' };
+        let clearedHazards = 0;
+        let currentCaptureType = '';
+        let stream = null;
+
+        const video = document.getElementById('video-feed');
+        const canvas = document.getElementById('capture-canvas');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playClick() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playShutter() {
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            const gain = audioCtx.createGain(); gain.gain.value = 0.15;
+            source.connect(gain); gain.connect(audioCtx.destination);
+            source.start();
+        }
+
+        function startProtokol() {
+            userData.name = document.getElementById('input-nama').value;
+            userData.nim = document.getElementById('input-nim').value;
+            if (!userData.name || !userData.nim) { alert("Input Nama & NIM!"); return; }
+            document.getElementById('phase-id').classList.add('hidden');
+            document.getElementById('phase-fitness').classList.remove('hidden');
+            document.getElementById('ui-scan').classList.remove('hidden');
+        }
+
+        async function openCamera(type) {
+            currentCaptureType = type;
+            document.getElementById('camera-modal').classList.remove('hidden');
+            try {
+                const constraints = { video: { facingMode: type === 'area' ? "environment" : "user" } };
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                video.style.transform = type === 'area' ? 'scaleX(1)' : 'scaleX(-1)';
+            } catch (err) { alert("Gagal akses kamera."); closeCamera(); }
+        }
+
+        function closeCamera() {
+            if (stream) stream.getTracks().forEach(track => track.stop());
+            document.getElementById('camera-modal').classList.add('hidden');
+        }
+
+        async function takeSnap() {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (currentCaptureType !== 'area') {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            closeCamera();
+
+            const base64Data = dataUrl.split(',')[1];
+
+            if (currentCaptureType === 'fitness') {
+                document.getElementById('fitness-ui').classList.add('hidden');
+                document.getElementById('scan-status-text').innerText = "MENGEVALUASI KEBUGARAN...";
+                document.getElementById('ai-scanning-overlay').classList.remove('hidden');
+                const analysis = await scanVisionAI(base64Data, "Analyze the face for signs of extreme fatigue, drowsiness, or illness. Respond in JSON: { 'fit': boolean, 'message': 'Indonesian language summary' }");
+                handleResult('fitness', analysis, dataUrl);
+            } else if (currentCaptureType === 'selfie') {
+                document.getElementById('apd-ui').classList.add('hidden');
+                document.getElementById('scan-status-text').innerText = "MEMINDAI APD...";
+                document.getElementById('ai-scanning-overlay').classList.remove('hidden');
+                const analysis = await scanVisionAI(base64Data, "Analyze safety gear: lab coat, goggles, mask, gloves. Respond in JSON: { 'fit': boolean, 'message': 'Indonesian language summary' }");
+                handleResult('apd', analysis, dataUrl);
+            } else {
+                document.getElementById('img-area').src = dataUrl;
+                document.getElementById('final-area').src = dataUrl;
+                document.getElementById('hazard-game').classList.add('hidden');
+                document.getElementById('photo-preview-area').classList.remove('hidden');
+            }
+        }
+
+        async function scanVisionAI(base64Image, prompt, retryCount = 0) {
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            role: "user",
+                            parts: [{ text: prompt }, { inlineData: { mimeType: "image/png", data: base64Image } }]
+                        }]
+                    })
+                });
+                const result = await response.json();
+                const text = result.candidates[0].content.parts[0].text.replace(/```json|```/g, "").trim();
+                return JSON.parse(text);
+            } catch (err) {
+                if (retryCount < 3) return scanVisionAI(base64Image, prompt, retryCount + 1);
+                return { fit: false, message: "Koneksi AI gagal." };
+            }
+        }
+
+        function handleResult(type, analysis, imageUrl) {
+            document.getElementById('ai-scanning-overlay').classList.add('hidden');
+            const previewId = type === 'fitness' ? 'photo-preview-fitness' : 'photo-preview-apd';
+            const feedbackId = type === 'fitness' ? 'fitness-feedback' : 'apd-feedback';
+            const nextBtnId = type === 'fitness' ? 'btn-to-apd' : 'btn-next-phase';
+            
+            document.getElementById(previewId).classList.remove('hidden');
+            document.getElementById(type === 'fitness' ? 'img-fitness' : 'img-selfie').src = imageUrl;
+            document.getElementById(type === 'fitness' ? 'final-fitness' : 'final-selfie').src = imageUrl;
+
+            const fb = document.getElementById(feedbackId);
+            if (analysis.fit) {
+                fb.className = "mb-8 p-8 rounded-3xl border-2 border-emerald-400 bg-emerald-900/30 text-emerald-400";
+                fb.innerHTML = `<h4 class="font-black text-2xl mb-1 uppercase tracking-tighter">✓ ${type.toUpperCase()} OK</h4><p class="text-sm font-bold uppercase">${analysis.message}</p>`;
+                document.getElementById(nextBtnId).classList.remove('hidden');
+            } else {
+                fb.className = "mb-8 p-8 rounded-3xl border-2 border-red-500 bg-red-900/30 text-red-400";
+                fb.innerHTML = `<h4 class="font-black text-2xl mb-1 uppercase tracking-tighter">⚠ ${type.toUpperCase()} FAILED</h4><p class="text-sm font-bold uppercase">${analysis.message}</p>`;
+                document.getElementById(nextBtnId).classList.add('hidden');
+            }
+        }
+
+        function goToApdPhase() {
+            document.getElementById('phase-fitness').classList.add('hidden');
+            document.getElementById('phase-apd').classList.remove('hidden');
+        }
+
+        function goToScanPhase() {
+            document.getElementById('phase-apd').classList.add('hidden');
+            document.getElementById('phase-scan').classList.remove('hidden');
+        }
+
+        function clearHazard(id) {
+            document.getElementById(id).style.opacity = '0';
+            document.getElementById(id).style.pointerEvents = 'none';
+            clearedHazards++;
+            document.getElementById('hazard-status').innerText = `THREATS: ${3 - clearedHazards}`;
+            if (clearedHazards === 3) {
+                document.getElementById('hazard-status').classList.replace('text-yellow-400', 'text-emerald-400');
+                document.getElementById('btn-open-camera-area').classList.remove('hidden');
+            }
+        }
+
+        function generatePermit() {
+            document.getElementById('out-nama').innerText = userData.name;
+            document.getElementById('out-nim').innerText = userData.nim;
+            document.getElementById('out-date').innerText = new Date().toLocaleString('id-ID');
+            document.getElementById('permit-num').innerText = `LAB-${Math.floor(1000 + Math.random() * 9000)}`;
+            document.getElementById('permit-document').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    </script>
+</body>
+</html>
